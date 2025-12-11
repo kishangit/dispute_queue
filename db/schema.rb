@@ -10,9 +10,57 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_11_033624) do
+ActiveRecord::Schema[8.1].define(version: 2025_12_11_074818) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "case_actions", force: :cascade do |t|
+    t.string "action", null: false
+    t.bigint "actor_id", null: false
+    t.datetime "created_at", null: false
+    t.jsonb "details", default: {}
+    t.bigint "dispute_id", null: false
+    t.text "note"
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_case_actions_on_actor_id"
+    t.index ["created_at"], name: "index_case_actions_on_created_at"
+    t.index ["dispute_id"], name: "index_case_actions_on_dispute_id"
+  end
+
+  create_table "charges", force: :cascade do |t|
+    t.integer "amount_cents", null: false
+    t.datetime "created_at", null: false
+    t.string "currency", default: "USD", null: false
+    t.string "external_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_id"], name: "index_charges_on_external_id", unique: true
+  end
+
+  create_table "disputes", force: :cascade do |t|
+    t.integer "amount_cents", null: false
+    t.bigint "charge_id", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.string "currency", default: "USD", null: false
+    t.string "external_id", null: false
+    t.jsonb "external_payload", default: {}
+    t.datetime "opened_at"
+    t.string "status", null: false
+    t.datetime "updated_at", null: false
+    t.index ["charge_id"], name: "index_disputes_on_charge_id"
+    t.index ["external_id"], name: "index_disputes_on_external_id", unique: true
+    t.index ["opened_at"], name: "index_disputes_on_opened_at"
+    t.index ["status"], name: "index_disputes_on_status"
+  end
+
+  create_table "evidences", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "dispute_id", null: false
+    t.string "kind", null: false
+    t.jsonb "metadata", default: {}
+    t.datetime "updated_at", null: false
+    t.index ["dispute_id"], name: "index_evidences_on_dispute_id"
+  end
 
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -27,4 +75,9 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_11_033624) do
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
+
+  add_foreign_key "case_actions", "disputes"
+  add_foreign_key "case_actions", "users", column: "actor_id"
+  add_foreign_key "disputes", "charges"
+  add_foreign_key "evidences", "disputes"
 end
