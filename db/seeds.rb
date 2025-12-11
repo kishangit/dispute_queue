@@ -7,3 +7,24 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+User.find_or_create_by!(email: "admin@example.com") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+  u.role = :admin
+  u.time_zone = "Asia/Kolkata"
+end
+
+User.find_or_create_by!(email: "reviewer@example.com") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+  u.role = :reviewer
+  u.time_zone = "Asia/Kolkata"
+end
+
+User.find_or_create_by!(email: "readonly@example.com") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+  u.role = :read_only
+  u.time_zone = "Asia/Kolkata"
+end
