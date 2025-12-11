@@ -329,6 +329,21 @@ bundle exec rspec
 - Job tests: Webhook processing idempotency
 - Controller tests: Authorization
 
+### CI/CD Pipeline
+
+The project includes a GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`) that automatically runs:
+
+- **JavaScript dependency security scan** - Scans for vulnerabilities in JavaScript dependencies
+- **RSpec test suite** - Runs all RSpec tests on PostgreSQL database
+- **System tests** - Runs RSpec system tests (if present)
+
+The pipeline triggers on:
+
+- Pull requests
+- Pushes to the `main` branch
+
+All tests must pass before merging pull requests.
+
 ## Deployment
 
 ### Environment Variables
