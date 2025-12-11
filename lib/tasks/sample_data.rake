@@ -10,13 +10,17 @@ namespace :sample_data do
       u.time_zone = "UTC"
     end
 
+    # Generate unique timestamp suffix for this run
+    timestamp_suffix = Time.now.to_i
+
     # Create sample charges
     charges = []
     10.times do |i|
-      charge = Charge.find_or_create_by!(external_id: "charge_#{i + 1}") do |c|
-        c.amount_cents = rand(1000..50000) # $10 to $500
-        c.currency = "USD"
-      end
+      charge = Charge.create!(
+        external_id: "charge_#{timestamp_suffix}_#{i + 1}",
+        amount_cents: rand(1000..50000), # $10 to $500
+        currency: "USD"
+      )
       charges << charge
       puts "Created charge: #{charge.external_id} - #{charge.amount_formatted}"
     end
@@ -27,14 +31,15 @@ namespace :sample_data do
     charges.each_with_index do |charge, i|
       status = statuses[i % statuses.length]
 
-      dispute = Dispute.find_or_create_by!(external_id: "dispute_#{i + 1}") do |d|
-        d.charge = charge
-        d.status = status
-        d.amount_cents = charge.amount_cents
-        d.currency = "USD"
-        d.opened_at = rand(30.days).seconds.ago
-        d.closed_at = status.in?(["won", "lost"]) ? d.opened_at + rand(1..14).days : nil
-      end
+      dispute = Dispute.create!(
+        external_id: "dispute_#{timestamp_suffix}_#{i + 1}",
+        charge: charge,
+        status: status,
+        amount_cents: charge.amount_cents,
+        currency: "USD",
+        opened_at: rand(30.days).seconds.ago,
+        closed_at: status.in?(["won", "lost"]) ? rand(1..14).days.ago : nil
+      )
 
       # Add some evidence
       if status != "open"
