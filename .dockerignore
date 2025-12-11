@@ -30,8 +30,9 @@
 /tmp/storage/*
 !/tmp/storage/.keep
 
-# Ignore assets.
+# Ignore assets and dependencies.
 /node_modules/
+/vendor/bundle/
 /app/assets/builds/*
 !/app/assets/builds/.keep
 /public/assets
@@ -46,6 +47,17 @@
 # Ignore development files
 /.devcontainer
 
-# Ignore Docker-related files
+# Ignore Docker-related files (keep Dockerfile.dev for development)
 /.dockerignore
-/Dockerfile*
+/Dockerfile
+/docker-compose.yml
+
+# Additional patterns (without leading slash for flexibility)
+# These patterns match at any directory level
+tmp/
+log/
+storage/
+.git/
+node_modules/
+.bundle/
+vendor/bundle/
