@@ -10,7 +10,7 @@ class User < ApplicationRecord
     admin: 2
   }
 
-  has_many :case_actions, foreign_key: :actor_id, dependent: :nullify
+  has_many :case_actions, foreign_key: :actor_id, dependent: :destroy
 
   def time_zone_or_default
     time_zone.presence || "UTC"
