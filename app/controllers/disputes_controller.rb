@@ -34,17 +34,19 @@ class DisputesController < ApplicationController
   def attach_evidence
     kind = params[:kind] || "note"
     note_text = params[:note]
-    file_path = params[:file_path]
-    file_name = params[:file_name]
-
-    unless note_text.present? || file_path.present?
-      return redirect_to @dispute, alert: "Note or file path is required"
-    end
+    file_note_text = params[:file_note]
+    uploaded_file = params[:file]
 
     evidence = @dispute.evidence.build(kind: kind)
-    evidence.note = note_text if note_text.present?
-    evidence.file_path = file_path if file_path.present?
-    evidence.file_name = file_name if file_name.present?
+
+    # For note type, used note field
+    # For file type, used file_note if provided, otherwise use note as fallback
+    if kind == "note"
+      evidence.note = note_text if note_text.present?
+    else
+      evidence.note = file_note_text if file_note_text.present?
+      evidence.file.attach(uploaded_file) if uploaded_file.present?
+    end
 
     if evidence.save
       create_evidence_audit_log("evidence_added", evidence.id, kind, "Added #{kind} evidence")

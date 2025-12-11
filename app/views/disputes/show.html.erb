@@ -87,7 +87,13 @@
                         <%= ev.kind.humanize %>
                       </span>
                       <% if ev.file? %>
-                        <span class="text-sm text-gray-600"><%= ev.file_name || ev.file_path %></span>
+                        <% if ev.file.attached? %>
+                          <%= link_to ev.file_name, rails_blob_path(ev.file, disposition: "attachment"), 
+                              class: "text-sm text-blue-600 hover:text-blue-800 underline" %>
+                          <span class="text-xs text-gray-500">(<%= number_to_human_size(ev.file.byte_size) %>)</span>
+                        <% else %>
+                          <span class="text-sm text-gray-600"><%= ev.file_name || "File" %></span>
+                        <% end %>
                       <% end %>
                     </div>
                     <% if ev.note.present? %>
@@ -114,28 +120,71 @@
         <% if current_user&.reviewer? || current_user&.admin? %>
           <div class="border-t pt-4">
             <h3 class="text-lg font-medium mb-3">Add Evidence</h3>
-            <%= form_with url: attach_evidence_dispute_path(@dispute), method: :post, local: true, class: "space-y-4" do |f| %>
+            <%= form_with url: attach_evidence_dispute_path(@dispute), method: :post, local: true, multipart: true, class: "space-y-4" do |f| %>
               <div>
                 <%= f.label :kind, "Type", class: "block text-sm font-medium mb-1" %>
                 <%= f.select :kind, [["Note", "note"], ["File", "file"]], { selected: "note" },
-                    { class: "w-full px-3 py-2 border border-gray-300 rounded-md" } %>
+                    { class: "w-full px-3 py-2 border border-gray-300 rounded-md", id: "evidence-kind-select" } %>
               </div>
-              <div>
+              <div id="note-field">
                 <%= f.label :note, "Note", class: "block text-sm font-medium mb-1" %>
                 <%= f.text_area :note, rows: 3, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
-                    placeholder: "Enter evidence note..." %>
+                    placeholder: "Enter evidence note...", id: "note-textarea" %>
               </div>
-              <div id="file-fields" style="display: none;">
-                <%= f.label :file_path, "File Path", class: "block text-sm font-medium mb-1" %>
-                <%= f.text_field :file_path, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
-                    placeholder: "/path/to/file.pdf" %>
-                <%= f.label :file_name, "File Name", class: "block text-sm font-medium mb-1 mt-2" %>
-                <%= f.text_field :file_name, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
-                    placeholder: "receipt.pdf" %>
+              <div id="file-field" style="display: none;">
+                <%= f.label :file, "Upload File", class: "block text-sm font-medium mb-1" %>
+                <%= f.file_field :file, accept: "image/jpeg,image/png,application/pdf", 
+                    class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                    data: { max_size: 10.megabytes } %>
+                <p class="text-xs text-gray-500 mt-1">Accepted formats: JPG, PNG, PDF (max 10MB)</p>
+                <div class="mt-2">
+                  <%= f.label :file_note, "Optional Note", class: "block text-sm font-medium mb-1" %>
+                  <%= f.text_area :file_note, rows: 2, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                      placeholder: "Add an optional note about this file...", id: "file-note-textarea" %>
+                </div>
               </div>
               <%= f.submit "Add Evidence", class: "px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" %>
             <% end %>
           </div>
+
+          <script>
+            function setupEvidenceTypeToggle() {
+              const kindSelect = document.getElementById('evidence-kind-select');
+              const noteField = document.getElementById('note-field');
+              const fileField = document.getElementById('file-field');
+
+              if (kindSelect && noteField && fileField) {
+                // Remove existing event listeners by cloning and replacing
+                const newSelect = kindSelect.cloneNode(true);
+                kindSelect.parentNode.replaceChild(newSelect, kindSelect);
+
+                // Set initial state based on current value
+                if (newSelect.value === 'file') {
+                  noteField.style.display = 'none';
+                  fileField.style.display = 'block';
+                } else {
+                  noteField.style.display = 'block';
+                  fileField.style.display = 'none';
+                }
+
+                // Add event listener
+                newSelect.addEventListener('change', function() {
+                  if (this.value === 'file') {
+                    noteField.style.display = 'none';
+                    fileField.style.display = 'block';
+                  } else {
+                    noteField.style.display = 'block';
+                    fileField.style.display = 'none';
+                  }
+                });
+              }
+            }
+
+            // Run on initial load and Turbo navigation
+            document.addEventListener('DOMContentLoaded', setupEvidenceTypeToggle);
+            document.addEventListener('turbo:load', setupEvidenceTypeToggle);
+            document.addEventListener('turbo:render', setupEvidenceTypeToggle);
+          </script>
         <% end %>
       </div>
 
