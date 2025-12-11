@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_11_074818) do
+ActiveRecord::Schema[8.1].define(version: 2025_12_11_081000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -74,6 +74,18 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_11_074818) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+  end
+
+  create_table "webhook_events", force: :cascade do |t|
+    t.string "charge_external_id", null: false
+    t.datetime "created_at", null: false
+    t.string "dispute_external_id", null: false
+    t.string "event_type", null: false
+    t.string "external_id", null: false
+    t.datetime "occurred_at", null: false
+    t.jsonb "payload", default: {}
+    t.datetime "updated_at", null: false
+    t.index ["external_id", "event_type", "occurred_at"], name: "index_webhook_events_on_ext_and_event_type_and_occ_at", unique: true
   end
 
   add_foreign_key "case_actions", "disputes"

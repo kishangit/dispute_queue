@@ -10,9 +10,6 @@ class Dispute < ApplicationRecord
   validates :amount_cents, presence: true, numericality: { greater_than: 0 }
   validates :currency, presence: true
 
-  # State machine states
-  STATES = %w[open needs_evidence awaiting_decision won lost].freeze
-
   # Scopes
   scope :by_status, ->(status) { where(status: status) }
   scope :opened_between, ->(start_date, end_date) { where(opened_at: start_date..end_date) }
@@ -27,29 +24,15 @@ class Dispute < ApplicationRecord
   end
 
   def can_transition_to?(new_status)
-    return false unless STATES.include?(new_status)
-    return false if status == new_status
-
-    case status
-    when "open"
-      %w[needs_evidence].include?(new_status)
-    when "needs_evidence"
-      %w[awaiting_decision open].include?(new_status)
-    when "awaiting_decision"
-      %w[won lost].include?(new_status)
-    when "won", "lost"
-      new_status == "open" # Can reopen with justification
-    else
-      false
-    end
+    DisputeStateMachine.allowed?(from: status, to: new_status)
   end
 
   def transition_to!(new_status, justification: nil)
-    raise ArgumentError, "Invalid status: #{new_status}" unless STATES.include?(new_status)
+    raise ArgumentError, "Invalid status: #{new_status}" unless DisputeStateMachine.valid_state?(new_status)
     raise ArgumentError, "Invalid transition from #{status} to #{new_status}" unless can_transition_to?(new_status)
 
     # Require justification when reopening from won/lost
-    if %w[won lost].include?(status) && new_status == "open"
+    if DisputeStateMachine.requires_justification?(from: status, to: new_status)
       raise ArgumentError, "Justification required to reopen dispute" if justification.blank?
     end
 
