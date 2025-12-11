@@ -21,6 +21,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :users, only: [:index, :update]
+
   namespace :reports do
     get "daily_dispute_volume"
     get "time_to_decision"

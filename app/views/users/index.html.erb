@@ -1,0 +1,80 @@
+<div class="bg-white shadow rounded-lg">
+  <div class="px-6 py-4 border-b border-gray-200">
+    <h1 class="text-2xl font-bold text-gray-900">User Management</h1>
+    <p class="text-sm text-gray-600 mt-1">View and manage user accounts</p>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Zone</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
+          <% if current_user.admin? %>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        <% @users.each do |user| %>
+          <tr class="hover:bg-gray-50">
+            <td class="px-6 py-4 whitespace-nowrap">
+              <div class="text-sm font-medium text-gray-900"><%= user.email %></div>
+              <% if user == current_user %>
+                <span class="text-xs text-blue-600">(You)</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                <%= case user.role
+                    when 'admin'
+                      'bg-purple-100 text-purple-800'
+                    when 'reviewer'
+                      'bg-blue-100 text-blue-800'
+                    else
+                      'bg-gray-100 text-gray-800'
+                    end %>">
+                <%= user.role.humanize %>
+              </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+              <%= user.time_zone %>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+              <%= user.created_at.strftime("%B %d, %Y") %>
+            </td>
+            <% if current_user.admin? %>
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <% unless user == current_user %>
+                  <%= form_with model: user, url: user_path(user), method: :patch, local: true, class: "inline-block" do |f| %>
+                    <%= f.select :role, 
+                        options_for_select([
+                          ['Read Only', 'read_only'],
+                          ['Reviewer', 'reviewer'],
+                          ['Admin', 'admin']
+                        ], user.role),
+                        {},
+                        { 
+                          class: "text-sm border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500",
+                          onchange: "this.form.submit()"
+                        } %>
+                  <% end %>
+                <% else %>
+                  <span class="text-gray-400 text-xs">Cannot edit own role</span>
+                <% end %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if @users.empty? %>
+    <div class="px-6 py-8 text-center text-gray-500">
+      <p>No users found.</p>
+    </div>
+  <% end %>
+</div>
