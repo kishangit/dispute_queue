@@ -65,14 +65,21 @@ class WebhookProcessingJob
   end
 
   def find_or_create_dispute!(data, charge, occurred_at)
-    Dispute.find_or_initialize_by(external_id: data[:dispute_external_id]).tap do |d|
-      d.charge ||= charge
-      d.amount_cents ||= data[:amount].to_i
-      d.currency ||= data[:currency]
-      d.status ||= data[:status]
-      d.opened_at ||= occurred_at if data[:event_type] == "dispute.opened"
-      d.save! if d.changed?
+    dispute = Dispute.find_or_initialize_by(external_id: data[:dispute_external_id])
+    is_new_record = dispute.new_record?
+
+    dispute.charge ||= charge
+    dispute.amount_cents ||= data[:amount].to_i
+    dispute.currency ||= data[:currency]
+    dispute.status ||= data[:status]
+
+    # Setting opened_at when dispute is first created, or when dispute.opened event is received
+    if is_new_record || data[:event_type] == "dispute.opened"
+      dispute.opened_at ||= occurred_at
     end
+
+    dispute.save! if dispute.changed?
+    dispute
   end
 
   def last_processed_timestamp(dispute)

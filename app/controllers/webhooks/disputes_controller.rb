@@ -5,7 +5,8 @@ module Webhooks
 
     # POST /webhooks/disputes
     def create
-      payload = webhook_params.to_h
+      # Convert to native JSON-compatible hash for Sidekiq (requires native JSON types)
+      payload = webhook_params.to_h.as_json
       errors = WebhookValidator.new(payload).validate
       return render json: { errors: errors }, status: :bad_request if errors.any?
 
