@@ -335,7 +335,6 @@ The project includes a GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`
 
 - **JavaScript dependency security scan** - Scans for vulnerabilities in JavaScript dependencies
 - **RSpec test suite** - Runs all RSpec tests on PostgreSQL database
-- **System tests** - Runs RSpec system tests (if present)
 
 The pipeline triggers on:
 
