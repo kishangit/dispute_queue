@@ -1,0 +1,94 @@
+<div class="w-full">
+  <div class="mb-6">
+    <h1 class="text-3xl font-bold mb-4">Dispute Queue</h1>
+
+    <%= form_with url: disputes_path, method: :get, local: true, class: "flex gap-4 items-end mb-6" do |f| %>
+      <div class="flex-1">
+        <%= f.label :status, "Status", class: "block text-sm font-medium mb-1" %>
+        <%= f.select :status, 
+            options_for_select([
+              ["All", ""],
+              ["Open", "open"],
+              ["Needs Evidence", "needs_evidence"],
+              ["Awaiting Decision", "awaiting_decision"],
+              ["Won", "won"],
+              ["Lost", "lost"]
+            ], params[:status]),
+            {},
+            { class: "w-full px-3 py-2 border border-gray-300 rounded-md" } %>
+      </div>
+
+      <div class="flex-1">
+        <%= f.label :from, "From Date", class: "block text-sm font-medium mb-1" %>
+        <%= f.date_field :from, value: params[:from], class: "w-full px-3 py-2 border border-gray-300 rounded-md" %>
+      </div>
+
+      <div class="flex-1">
+        <%= f.label :to, "To Date", class: "block text-sm font-medium mb-1" %>
+        <%= f.date_field :to, value: params[:to], class: "w-full px-3 py-2 border border-gray-300 rounded-md" %>
+      </div>
+
+      <div>
+        <%= f.submit "Filter", class: "px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" %>
+        <%= link_to "Clear", disputes_path, class: "px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 ml-2" %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="bg-white shadow-md rounded-lg overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Charge ID</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Opened At</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        <% if @disputes.any? %>
+          <% @disputes.each do |dispute| %>
+            <tr class="hover:bg-gray-50">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                <%= dispute.external_id %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <%= dispute.charge.external_id %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <%= dispute.amount_formatted %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                  <%= case dispute.status
+                      when 'open' then 'bg-green-100 text-green-800'
+                      when 'needs_evidence' then 'bg-yellow-100 text-yellow-800'
+                      when 'awaiting_decision' then 'bg-blue-100 text-blue-800'
+                      when 'won' then 'bg-purple-100 text-purple-800'
+                      when 'lost' then 'bg-red-100 text-red-800'
+                      else 'bg-gray-100 text-gray-800'
+                      end %>">
+                  <%= dispute.status.humanize %>
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <%= dispute.opened_at ? dispute.opened_at.strftime("%Y-%m-%d %H:%M") : "N/A" %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <%= link_to "View", dispute_path(dispute), class: "text-blue-600 hover:text-blue-900" %>
+              </td>
+            </tr>
+          <% end %>
+        <% else %>
+          <tr>
+            <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">
+              No disputes found
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

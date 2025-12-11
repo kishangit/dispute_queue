@@ -1,0 +1,243 @@
+<div class="w-full max-w-6xl mx-auto">
+  <div class="mb-6">
+    <%= link_to "← Back to Disputes", disputes_path, class: "text-blue-600 hover:text-blue-800 mb-4 inline-block" %>
+    <h1 class="text-3xl font-bold">Dispute Details</h1>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Main Content -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Dispute Information -->
+      <div class="bg-white shadow-md rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">Dispute Information</h2>
+        <dl class="grid grid-cols-2 gap-4">
+          <div>
+            <dt class="text-sm font-medium text-gray-500">External ID</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= @dispute.external_id %></dd>
+          </div>
+          <div>
+            <dt class="text-sm font-medium text-gray-500">Status</dt>
+            <dd class="mt-1">
+              <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                <%= case @dispute.status
+                    when 'open' then 'bg-green-100 text-green-800'
+                    when 'needs_evidence' then 'bg-yellow-100 text-yellow-800'
+                    when 'awaiting_decision' then 'bg-blue-100 text-blue-800'
+                    when 'won' then 'bg-purple-100 text-purple-800'
+                    when 'lost' then 'bg-red-100 text-red-800'
+                    else 'bg-gray-100 text-gray-800'
+                    end %>">
+                <%= @dispute.status.humanize %>
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm font-medium text-gray-500">Amount</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= @dispute.amount_formatted %></dd>
+          </div>
+          <div>
+            <dt class="text-sm font-medium text-gray-500">Currency</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= @dispute.currency %></dd>
+          </div>
+          <div>
+            <dt class="text-sm font-medium text-gray-500">Opened At</dt>
+            <dd class="mt-1 text-sm text-gray-900">
+              <%= @dispute.opened_at ? @dispute.opened_at.strftime("%Y-%m-%d %H:%M:%S") : "N/A" %>
+            </dd>
+          </div>
+          <% if @dispute.closed_at %>
+            <div>
+              <dt class="text-sm font-medium text-gray-500">Closed At</dt>
+              <dd class="mt-1 text-sm text-gray-900">
+                <%= @dispute.closed_at.strftime("%Y-%m-%d %H:%M:%S") %>
+              </dd>
+            </div>
+          <% end %>
+        </dl>
+      </div>
+
+      <!-- Charge Information -->
+      <div class="bg-white shadow-md rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">Related Charge</h2>
+        <dl class="grid grid-cols-2 gap-4">
+          <div>
+            <dt class="text-sm font-medium text-gray-500">Charge ID</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= @dispute.charge.external_id %></dd>
+          </div>
+          <div>
+            <dt class="text-sm font-medium text-gray-500">Charge Amount</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= @dispute.charge.amount_formatted %></dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Evidence Section -->
+      <div class="bg-white shadow-md rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">Evidence</h2>
+
+        <% if @evidence.any? %>
+          <div class="space-y-3 mb-6">
+            <% @evidence.each do |ev| %>
+              <div class="border border-gray-200 rounded p-4">
+                <div class="flex justify-between items-start">
+                  <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                      <span class="px-2 py-1 text-xs font-medium rounded
+                        <%= ev.file? ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800' %>">
+                        <%= ev.kind.humanize %>
+                      </span>
+                      <% if ev.file? %>
+                        <span class="text-sm text-gray-600"><%= ev.file_name || ev.file_path %></span>
+                      <% end %>
+                    </div>
+                    <% if ev.note.present? %>
+                      <p class="text-sm text-gray-700"><%= ev.note %></p>
+                    <% end %>
+                    <p class="text-xs text-gray-500 mt-2">Added <%= time_ago_in_words(ev.created_at) %> ago</p>
+                  </div>
+                  <% if current_user&.reviewer? || current_user&.admin? %>
+                    <div>
+                      <%= button_to "Remove", remove_evidence_dispute_path(@dispute, evidence_id: ev.id),
+                          method: :delete,
+                          class: "text-red-600 hover:text-red-800 text-sm",
+                          data: { confirm: "Are you sure?" } %>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-gray-500 text-sm mb-6">No evidence attached yet.</p>
+        <% end %>
+
+        <% if current_user&.reviewer? || current_user&.admin? %>
+          <div class="border-t pt-4">
+            <h3 class="text-lg font-medium mb-3">Add Evidence</h3>
+            <%= form_with url: attach_evidence_dispute_path(@dispute), method: :post, local: true, class: "space-y-4" do |f| %>
+              <div>
+                <%= f.label :kind, "Type", class: "block text-sm font-medium mb-1" %>
+                <%= f.select :kind, [["Note", "note"], ["File", "file"]], { selected: "note" },
+                    { class: "w-full px-3 py-2 border border-gray-300 rounded-md" } %>
+              </div>
+              <div>
+                <%= f.label :note, "Note", class: "block text-sm font-medium mb-1" %>
+                <%= f.text_area :note, rows: 3, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                    placeholder: "Enter evidence note..." %>
+              </div>
+              <div id="file-fields" style="display: none;">
+                <%= f.label :file_path, "File Path", class: "block text-sm font-medium mb-1" %>
+                <%= f.text_field :file_path, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                    placeholder: "/path/to/file.pdf" %>
+                <%= f.label :file_name, "File Name", class: "block text-sm font-medium mb-1 mt-2" %>
+                <%= f.text_field :file_name, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                    placeholder: "receipt.pdf" %>
+              </div>
+              <%= f.submit "Add Evidence", class: "px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Audit Trail -->
+      <div class="bg-white shadow-md rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">Audit Trail</h2>
+        <div class="space-y-4">
+          <% if @case_actions.any? %>
+            <% @case_actions.each do |action| %>
+              <div class="border-l-4 border-gray-300 pl-4">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <p class="text-sm font-medium text-gray-900"><%= action.formatted_action %></p>
+                    <% if action.note.present? %>
+                      <p class="text-sm text-gray-600 mt-1"><%= action.note %></p>
+                    <% end %>
+                    <p class="text-xs text-gray-500 mt-1"><%= action.created_at.strftime("%Y-%m-%d %H:%M:%S") %></p>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+          <% else %>
+            <p class="text-gray-500 text-sm">No actions recorded yet.</p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-6">
+      <!-- Status Transitions -->
+      <% if current_user&.reviewer? || current_user&.admin? %>
+        <div class="bg-white shadow-md rounded-lg p-6">
+          <h2 class="text-xl font-semibold mb-4">Change Status</h2>
+          <% if @possible_transitions.any? %>
+            <%= form_with url: transition_dispute_path(@dispute), method: :post, local: true, class: "space-y-4" do |f| %>
+              <div>
+                <%= f.label :to, "New Status", class: "block text-sm font-medium mb-1" %>
+                <%= f.select :to, 
+                    options_for_select(@possible_transitions.map { |s| [s.humanize, s] }),
+                    {},
+                    { class: "w-full px-3 py-2 border border-gray-300 rounded-md" } %>
+              </div>
+              <div>
+                <%= f.label :note, "Note", class: "block text-sm font-medium mb-1" %>
+                <%= f.text_area :note, rows: 3, class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                    placeholder: "Optional note..." %>
+              </div>
+              <% if @requires_justification %>
+                <div>
+                  <%= f.label :justification, "Justification (Required)", class: "block text-sm font-medium mb-1" %>
+                  <%= f.text_area :justification, rows: 3, required: true,
+                      class: "w-full px-3 py-2 border border-gray-300 rounded-md",
+                      placeholder: "Why are you reopening this dispute?" %>
+                </div>
+              <% end %>
+              <%= f.submit "Transition", class: "w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700" %>
+            <% end %>
+          <% else %>
+            <p class="text-sm text-gray-500">No valid transitions available from current status.</p>
+          <% end %>
+        </div>
+      <% end %>
+
+      <!-- Quick Info -->
+      <div class="bg-white shadow-md rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">Quick Info</h2>
+        <dl class="space-y-2 text-sm">
+          <div>
+            <dt class="text-gray-500">Evidence Count</dt>
+            <dd class="text-gray-900 font-medium"><%= @evidence.count %></dd>
+          </div>
+          <div>
+            <dt class="text-gray-500">Actions Count</dt>
+            <dd class="text-gray-900 font-medium"><%= @case_actions.count %></dd>
+          </div>
+          <% if @dispute.closed? && @dispute.duration_in_days %>
+            <div>
+              <dt class="text-gray-500">Duration</dt>
+              <dd class="text-gray-900 font-medium"><%= @dispute.duration_in_days %> days</dd>
+            </div>
+          <% end %>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Show/hide file fields based on kind selection
+  document.addEventListener('DOMContentLoaded', function() {
+    const kindSelect = document.querySelector('select[name="kind"]');
+    const fileFields = document.getElementById('file-fields');
+
+    if (kindSelect && fileFields) {
+      kindSelect.addEventListener('change', function() {
+        if (this.value === 'file') {
+          fileFields.style.display = 'block';
+        } else {
+          fileFields.style.display = 'none';
+        }
+      });
+    }
+  });
+</script>
